@@ -54,6 +54,57 @@ answer:
 model as an error telling it to stop rather than route around you. The prompt is
 read from `/dev/tty`, so it works regardless of what stdin is.
 
+## Terminal branches (zsh)
+
+You are halfway through `rm -r /mnt/…` and need `df -hT` to know which drive.
+
+| | |
+|---|---|
+| **Ctrl-]** at the prompt | open a branch: a second, real shell, in your directory with your exports |
+| **Ctrl-]** inside it | come back. Your half-typed line is untouched, with the branch's output printed above it |
+
+A branch stays alive between visits, and so does whatever is running in it. Start
+something slow, press Ctrl-], keep working. A **steward** pings you (at your
+prompt, and with `notify-send`) when it ends, or when it sits unchanged at a
+password or `[y/N]` question for 20s.
+
+```
+❯ rm -r /mnt/old▌                    ← Ctrl-], run df -hT, Ctrl-]
+── branch 1 $ df -hT  (exit 0)
+Filesystem     Type   Size  Used Avail Use% Mounted on
+…
+❯ rm -r /mnt/old▌                    ← same line, keep typing
+✗ branch 1 failed (exit 1) after 4m12s: rsync -a src/ /mnt/bk/
+  <one-line note from the agent>
+  `ehb 1` to look
+```
+
+| Command | |
+|---|---|
+| `ehb` / `ehb <n>` | open a branch |
+| `ehb run '<cmd>'` | run it in a new branch without opening it |
+| `ehb ls` | this terminal's branches |
+| `ehb kill <n>` | end a branch and what it is running |
+
+Ctrl-] opens a branch with news first, then an idle one, else a new one. So if
+branch 1 is busy, the next press gives you branch 2.
+
+- **How it works.** Branches live on a private tmux server (`tmux -L eh-branch`);
+  your tmux config and sessions are not touched. Inside your own tmux they open
+  as a popup.
+- **What the agent does.** Only the one-line note. Shell hooks decide that a
+  command finished and with what status. The agent has no tools. If it fails,
+  the ping still arrives and says why there is no note.
+- **What leaves your machine.** For a command that finishes while you are away,
+  its text and the last 4000 characters of output go to the model
+  (`EH_FAST_MODEL`). `export EH_STEWARD_AI=0` turns that off; pings still work.
+- **Limit.** The key works at a prompt. It cannot open a branch while a command
+  is already running in the *main* terminal, because zsh is not reading keys
+  then. Start slow things in a branch.
+- Closing the terminal ends idle branches. Busy ones keep running and still send
+  the desktop notification.
+- Settings: `EH_BRANCH_KEY` (`'^]'`), `EH_PEEK_LINES` (20), `EH_STALL_SECS` (20).
+
 ## Asking without blocking
 
 `\ ` does not hold your terminal. The query runs as a detached background job,

@@ -15,6 +15,7 @@ import {
   createActSession,
   createCommandSession,
   generateCommand,
+  stewardNote,
   runTurn,
   warmup,
 } from "./agent.mjs";
@@ -233,6 +234,27 @@ async function handle(msg, conn) {
       entry.store.append("autofill_error", { error });
       send(conn, { type: "command_result", command: "", error });
     }
+    return void conn.end();
+  }
+
+  if (msg.type === "steward") {
+    // A fresh session per note: two branches can finish at the same moment.
+    // The command's output is not logged, only the note about it.
+    entry.store.append("steward_request", { command: msg.command, status: msg.status });
+    let note = "";
+    let failure = "";
+    try {
+      const session = await createCommandSession({ cwd: msg.cwd || process.cwd() });
+      note = await stewardNote(session, msg.command, msg.status, msg.output);
+      // A provider error does not throw; it ends the turn with no text.
+      const last = session.messages?.at(-1);
+      if (!note && last?.stopReason === "error") failure = String(last.errorMessage || "provider error");
+      session.dispose?.();
+    } catch (e) {
+      failure = String(e?.message ?? e);
+    }
+    entry.store.append(failure ? "steward_error" : "steward_result", failure ? { error: failure } : { note });
+    send(conn, { type: "steward_result", note, error: failure });
     return void conn.end();
   }
 
