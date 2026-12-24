@@ -15,6 +15,7 @@ import {
   createActSession,
   createCommandSession,
   generateCommand,
+  stewardNote,
   runTurn,
   warmup,
 } from "./agent.mjs";
@@ -236,6 +237,27 @@ async function handle(msg, conn) {
     return void conn.end();
   }
 
+  if (msg.type === "steward") {
+    // A fresh session per note: two branches can finish at the same moment.
+    // The command's output is not logged, only the note about it.
+    entry.store.append("steward_request", { command: msg.command, status: msg.status });
+    let note = "";
+    let failure = "";
+    try {
+      const session = await createCommandSession({ cwd: msg.cwd || process.cwd() });
+      note = await stewardNote(session, msg.command, msg.status, msg.output);
+      // A provider error does not throw; it ends the turn with no text.
+      const last = session.messages?.at(-1);
+      if (!note && last?.stopReason === "error") failure = String(last.errorMessage || "provider error");
+      session.dispose?.();
+    } catch (e) {
+      failure = String(e?.message ?? e);
+    }
+    entry.store.append(failure ? "steward_error" : "steward_result", failure ? { error: failure } : { note });
+    send(conn, { type: "steward_result", note, error: failure });
+    return void conn.end();
+  }
+
   if (msg.type !== "prompt") return;
 
   const mode = msg.mode === "act" ? "act" : "ask";
@@ -254,7 +276,7 @@ async function handle(msg, conn) {
   let answer = "";
   try {
     const session = await sessionFor(entry, mode, msg.cwd || process.cwd());
-    await runTurn(session, msg.cwd || process.cwd(), msg.text, mode, {
+    const result = await runTurn(session, msg.cwd || process.cwd(), msg.text, mode, {
       // `gated` tells the client an approval box is about to follow for this
       // call, so it should not first print a line that reads as if it already
       // ran. When "allow all" is on no box follows, so the line is printed.
@@ -270,6 +292,10 @@ async function handle(msg, conn) {
         entry.store.append("tool_end", { turn: turn.seq, tool: name, ok, output: summary });
         send(conn, { type: "tool_result", name, ok, summary });
       },
+      onFallback: (note) => {
+        entry.store.append("fallback", { turn: turn.seq, note });
+        send(conn, { type: "fallback", note });
+      },
       onText: (delta) => {
         answer += delta;
         // Every delta, the moment it arrives: if this process dies mid-answer
@@ -277,8 +303,9 @@ async function handle(msg, conn) {
         entry.store.append("delta", { turn: turn.seq, d: delta });
       },
     });
-    entry.store.append("answer", { turn: turn.seq, text: answer });
-    send(conn, { type: "done", answer });
+    const fallback = result?.fallback ?? null;
+    entry.store.append("answer", { turn: turn.seq, text: answer, ...(fallback ? { fallback } : {}) });
+    send(conn, { type: "done", answer, fallback });
   } catch (e) {
     const error = String(e?.message ?? e);
     entry.store.append("turn_error", { turn: turn.seq, error, partial: answer });

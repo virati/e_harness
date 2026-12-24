@@ -45,6 +45,11 @@ if [[ -r ${${(%):-%x}:A:h}/e_harness-async.zsh ]]; then
   source ${${(%):-%x}:A:h}/e_harness-async.zsh
 fi
 
+# Terminal branches: Ctrl-] opens a side shell from the middle of a command.
+if [[ -r ${${(%):-%x}:A:h}/branch.zsh ]]; then
+  source ${${(%):-%x}:A:h}/branch.zsh
+fi
+
 # Preserve whatever accept-line currently is (builtin or a plugin's wrapper)
 # so we chain to it instead of clobbering it.
 if [[ ${widgets[accept-line]} != user:_eh_accept_line ]]; then
@@ -86,7 +91,7 @@ _eh_accept_line() {
 }
 zle -N accept-line _eh_accept_line
 
-# Ctrl-X Ctrl-G: translate the current line (a plain-English description) into a
+# Alt-E: translate the current line (a plain-English description) into a
 # shell command and put it in the editor - WITHOUT running it. Review/edit, then
 # press Enter yourself.
 _eh_gencmd() {
@@ -111,4 +116,4 @@ _eh_gencmd() {
   zle redisplay
 }
 zle -N eh-gencmd _eh_gencmd
-bindkey '^X^G' eh-gencmd
+bindkey '^[e' eh-gencmd
