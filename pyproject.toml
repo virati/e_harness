@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "e-harness"
+version = "0.1.0"
+description = "A shell-first LLM harness: stay in your real zsh/bash with inline AI triggers."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "nodejs-wheel>=22.19.0",
+]
+
+[project.scripts]
+eh = "e_harness.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/virati/e_harness"
+Repository = "https://github.com/virati/e_harness"
+
+[tool.hatch.build.targets.wheel]
+packages = ["py/e_harness"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"bin" = "e_harness/_assets/bin"
+"src" = "e_harness/_assets/src"
+"shell" = "e_harness/_assets/shell"
+"package.json" = "e_harness/_assets/package.json"
+"e_harness.plugin.zsh" = "e_harness/_assets/e_harness.plugin.zsh"
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/py",
+    "/bin",
+    "/src",
+    "/shell",
+    "/package.json",
+    "/e_harness.plugin.zsh",
+    "/README.md",
+    "/pyproject.toml",
+]
+exclude = [
+    "/node_modules",
+    "/package-lock.json",
+]

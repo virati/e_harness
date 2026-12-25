@@ -25,7 +25,3 @@ if [[ ! -r "$EH_PLUGIN_DIR/shell/e_harness.zsh" ]]; then
 fi
 
 source "$EH_PLUGIN_DIR/shell/e_harness.zsh"
-
-# A plugin manager clones the repo but does not install its node dependency, so
-# the first '\ ' would otherwise fail in a confusing way. This is the check.
-eh-doctor() { "${EH_NODE:-node}" "$EH_PLUGIN_DIR/bin/eh.mjs" --doctor "$@" }

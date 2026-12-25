@@ -2,6 +2,14 @@
 node_modules/
 npm-debug.log*
 
+# Python / uv packaging artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+
 # Env / secrets
 .env
 .env.*

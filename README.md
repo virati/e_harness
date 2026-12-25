@@ -247,65 +247,39 @@ you answer at.
 
 ## Install / run
 
-### Fresh system, zsh
+Requires only [uv](https://docs.astral.sh/uv/) (Node.js ≥ 22 and the pi agent SDK are bundled and installed automatically):
 
-Starting from a machine with only zsh and git. Every step is one-time.
-
-**1. Install Node 22 or newer.** Use your package manager (`sudo dnf install nodejs`,
-`sudo apt install nodejs`, `brew install node`) if it ships ≥ 22, or nvm:
-
-```zsh
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
-exec zsh
-nvm install 22
-node --version          # must print v22 or later
+```sh
+uvx --from git+https://github.com/virati/e_harness eh install
 ```
 
-**2. Clone the repo and install its one dependency** (the pi agent SDK):
+That installs `eh` permanently via `uv tool`, sets up the runtime and pi SDK,
+and appends the shell hook to your `~/.zshrc` (or `~/.bashrc`). Then:
 
-```zsh
-git clone https://github.com/virati/e_harness ~/e_harness
-cd ~/e_harness
-npm install
+```sh
+eh login       # once (inside pi: /login, then /model) — skip if ANTHROPIC_API_KEY etc. is set
+exec zsh       # reload your shell (or `exec bash`), then try: \ hello
 ```
 
-**3. Log in to a model provider.** e_harness uses pi's credentials, and the pi CLI
-came with step 2. Run it once and log in:
-
-```zsh
-./node_modules/.bin/pi
-# inside pi:  /login   → pick a provider (e.g. Anthropic), then  /model  to choose the default
-# quit with Ctrl-C twice
-```
-
-This writes `~/.pi/agent/auth.json` and `~/.pi/agent/settings.json`. Instead of
-`/login` you can `export ANTHROPIC_API_KEY=sk-ant-...` in `~/.zshrc`.
-
-**4. Load it from `~/.zshrc`.** Add this line **after** zsh-autosuggestions and
-zsh-syntax-highlighting if you use them:
-
-```zsh
-source ~/e_harness/e_harness.plugin.zsh
-```
-
-(Or use a plugin manager, below.)
-
-**5. Open a new shell and check it:**
-
-```zsh
-exec zsh
-eh-doctor               # node, the pi SDK, the daemon, and this shell's integration
-\ hello                 # a cyan box with an answer means it works
-```
-
-The daemon starts by itself on the first `\ `. Type a description and press
+The daemon starts automatically on the first `\ `. Type a description and press
 **Alt-E** to turn it into a command.
 
-**6. Optional: a local model fallback.** If the main model does not respond
-within 5 seconds, or fails, the turn is re-run on a local model and the box is
-drawn **red**. To enable it with LM Studio, load a model with **at least 32k
-context** (an e_harness turn is about 16k tokens) and register it in
-`~/.pi/agent/models.json`:
+| Command | |
+|---|---|
+| `eh` | launch a subshell with the integration loaded (no rc edit needed) |
+| `eh login` | run the bundled pi CLI to log in and pick a default model |
+| `eh doctor` | check node, the pi SDK, shell hook, auth, and daemon |
+| `eh stop` | stop the background agent daemon |
+| `eh log` | print the path to this terminal's event log |
+| `eh upgrade` | upgrade `e_harness` via `uv` and refresh the runtime |
+| `eh uninstall` | remove the shell hook and stop the daemon (`--purge` removes tool + runtime) |
+
+### Optional: local model fallback
+
+If the main model does not respond within 5 seconds, or fails, the turn is
+re-run on a local model and the box is drawn **red**. To enable it with LM
+Studio, load a model with **at least 32k context** (an e_harness turn is about
+16k tokens) and register it in `~/.pi/agent/models.json`:
 
 ```json
 {
@@ -332,75 +306,27 @@ pi itself does: with them loaded, Anthropic requests from e_harness came back
 
 ### Other ways to install
 
-Requires Node ≥ 22.
+**`uv tool install` without rc edits:**
 
-```bash
-cd projects/e_harness
-npm link @earendil-works/pi-coding-agent   # reuse the globally-installed pi
+```sh
+uv tool install git+https://github.com/virati/e_harness
+eh                                # try it in a subshell, OR:
+eval "$(eh init zsh)"             # put in ~/.zshrc (or `eh init bash` in ~/.bashrc)
 ```
 
-**Option A — as a zsh plugin (recommended for zsh).** The repo root has an
-`e_harness.plugin.zsh`, which is the file every manager looks for:
+**From a local checkout:**
 
-```zsh
-zinit light virati/e_harness                  # zinit
-antidote bundle virati/e_harness              # antidote
-zgenom load virati/e_harness                  # zgenom
-antigen bundle virati/e_harness               # antigen
-```
-```zsh
-# oh-my-zsh: clone into $ZSH_CUSTOM/plugins, then add it to plugins=()
-git clone https://github.com/virati/e_harness "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/e_harness"
-plugins=(... e_harness)
-```
-```toml
-# sheldon (~/.config/sheldon/plugins.toml)
-[plugins.e_harness]
-github = "virati/e_harness"
+```sh
+uvx --from . eh install --editable
 ```
 
-Load it **after** zsh-autosuggestions and zsh-syntax-highlighting, so the
-`accept-line` chain ends up in the right order.
+**As a zsh plugin or manual git clone (requires Node ≥ 22.19):**
 
-A plugin manager clones the repo but does **not** install its node dependency,
-so do that once after the first load and check it:
-
-```zsh
-cd <the cloned dir>; npm link @earendil-works/pi-coding-agent   # or: npm install
-eh-doctor        # node, SDK, daemon, and whether this shell has the integration
-```
-
-`eh-doctor` is defined by the plugin and prints the exact fix for whatever is
-missing.
-
-**Option B — one line in your own rc (guaranteed-identical shell):**
-
-```bash
-# ~/.bashrc  (bash) — source AFTER fzf/atuin/ble.sh; see the caveat below
-source /abs/path/to/projects/e_harness/shell/e_harness.bash
-```
-```zsh
-# ~/.zshrc   (zsh, add after other plugins)
-source /abs/path/to/projects/e_harness/shell/e_harness.zsh
-```
-
-Now both triggers work in every shell you open. The daemon auto-starts on first
-use.
-
-**Option C — launch a ready-made subshell (no config edit):**
-
-```bash
-node bin/eh.mjs        # or ./bin/eh.mjs, or `npm start`
-```
-
-Drops you into your real `$SHELL` with the integration loaded and your exact
-prompt; `exit` to leave.
-
-| Command | |
-|---|---|
-| `node bin/eh.mjs --stop` | stop the background agent |
-| `node bin/eh.mjs --log` | path to this terminal's event log |
-| `node bin/eh.mjs --doctor` | check node, the pi SDK, the daemon and this shell |
+The repo root includes `e_harness.plugin.zsh` (for zinit, antidote, zgenom,
+antigen, oh-my-zsh, sheldon) and `shell/e_harness.{zsh,bash}`. Load it **after**
+zsh-autosuggestions / zsh-syntax-highlighting (or fzf/atuin/ble.sh in bash),
+then run `npm install` (or `npm link @earendil-works/pi-coding-agent`) inside
+the cloned directory and verify with `eh-doctor`.
 
 Model/API keys come from your pi config (`~/.pi/agent/auth.json`, env vars, …).
 

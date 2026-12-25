@@ -22,6 +22,7 @@
   local root=${self:h:h}
   : ${EH_NODE:=node}
   export EH_NODE
+  export EH_ROOT="$root"
   export EH_ASK_SCRIPT="$root/src/ask.mjs"
 }
 
@@ -36,8 +37,15 @@ export EH_TERM_ID="${${${TTY#/dev/}//\//-}:-notty}-$$"
 
 # The client calls. Kept as functions so history shows a clean line, and so you
 # can see at a glance which mode a past line used.
-eh-ask() { "$EH_NODE" "$EH_ASK_SCRIPT" --mode ask -- "$@" }
-eh-do()  { "$EH_NODE" "$EH_ASK_SCRIPT" --mode act -- "$@" }
+eh-ask()    { "$EH_NODE" "$EH_ASK_SCRIPT" --mode ask -- "$@" }
+eh-do()     { "$EH_NODE" "$EH_ASK_SCRIPT" --mode act -- "$@" }
+eh-doctor() {
+  if (( $+commands[eh] )); then
+    command eh doctor "$@"
+  else
+    "$EH_NODE" "$EH_ROOT/bin/eh.mjs" --doctor "$@"
+  fi
+}
 
 # Async '\ ' and the floating answer box. Optional: without it everything below
 # still works, just blocking and inline.

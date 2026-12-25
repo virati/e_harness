@@ -22,7 +22,8 @@ if [[ $- == *i* ]]; then
   : "${EH_NODE:=node}"
   _eh_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
   export EH_NODE
-  export EH_ASK_SCRIPT="${_eh_dir%/shell}/src/ask.mjs"
+  export EH_ROOT="${_eh_dir%/shell}"
+  export EH_ASK_SCRIPT="${EH_ROOT}/src/ask.mjs"
   unset _eh_dir
 
   # Identity of THIS terminal: its tty plus this shell's pid. Conversation,
@@ -39,6 +40,13 @@ if [[ $- == *i* ]]; then
   # mode a past line used.
   eh-ask() { "$EH_NODE" "$EH_ASK_SCRIPT" --mode ask -- "$@"; }
   eh-do() { "$EH_NODE" "$EH_ASK_SCRIPT" --mode act -- "$@"; }
+  eh-doctor() {
+    if command -v eh >/dev/null 2>&1; then
+      command eh doctor "$@"
+    else
+      "$EH_NODE" "$EH_ROOT/bin/eh.mjs" --doctor "$@"
+    fi
+  }
 
   # Runs on Enter (via the macro below). Rewrites the line only when it starts
   # with one of the triggers; otherwise leaves it completely untouched.
