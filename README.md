@@ -1,5 +1,36 @@
 # e_harness
 
+## Install instructions
+
+Requires only [uv](https://docs.astral.sh/uv/) (Node.js ≥ 22 and the pi agent SDK are bundled and installed automatically):
+
+```sh
+uvx --from git+https://github.com/virati/e_harness eh install
+```
+
+That installs `eh` permanently via `uv tool`, sets up the runtime and pi SDK,
+and appends the shell hook to your `~/.zshrc` (or `~/.bashrc`). Then:
+
+```sh
+eh login       # once (inside pi: /login, then /model) — skip if ANTHROPIC_API_KEY etc. is set
+exec zsh       # reload your shell (or `exec bash`), then try: \ hello
+```
+
+The daemon starts automatically on the first `\ `. Type a description and press
+**Alt-E** to turn it into a command.
+
+| Command | |
+|---|---|
+| `eh` | launch a subshell with the integration loaded (no rc edit needed) |
+| `eh login` | run the bundled pi CLI to log in and pick a default model |
+| `eh doctor` | check node, the pi SDK, shell hook, auth, and daemon |
+| `eh stop` | stop the background agent daemon |
+| `eh log` | print the path to this terminal's event log |
+| `eh upgrade` | upgrade `e_harness` via `uv` and refresh the runtime |
+| `eh uninstall` | remove the shell hook and stop the daemon (`--purge` removes tool + runtime) |
+
+---
+
 A **shell-first** LLM harness. The inverse of Claude Code / pi: instead of
 dropping you into a chat UI where the default is natural language and `!` escapes
 to the shell, you **stay in your own shell** (bash or zsh) and everything runs as
@@ -245,34 +276,7 @@ loop turns into an `isError` tool result the model reads. They are marked
 `executionMode: "sequential"` so two tools can never race for the one terminal
 you answer at.
 
-## Install / run
-
-Requires only [uv](https://docs.astral.sh/uv/) (Node.js ≥ 22 and the pi agent SDK are bundled and installed automatically):
-
-```sh
-uvx --from git+https://github.com/virati/e_harness eh install
-```
-
-That installs `eh` permanently via `uv tool`, sets up the runtime and pi SDK,
-and appends the shell hook to your `~/.zshrc` (or `~/.bashrc`). Then:
-
-```sh
-eh login       # once (inside pi: /login, then /model) — skip if ANTHROPIC_API_KEY etc. is set
-exec zsh       # reload your shell (or `exec bash`), then try: \ hello
-```
-
-The daemon starts automatically on the first `\ `. Type a description and press
-**Alt-E** to turn it into a command.
-
-| Command | |
-|---|---|
-| `eh` | launch a subshell with the integration loaded (no rc edit needed) |
-| `eh login` | run the bundled pi CLI to log in and pick a default model |
-| `eh doctor` | check node, the pi SDK, shell hook, auth, and daemon |
-| `eh stop` | stop the background agent daemon |
-| `eh log` | print the path to this terminal's event log |
-| `eh upgrade` | upgrade `e_harness` via `uv` and refresh the runtime |
-| `eh uninstall` | remove the shell hook and stop the daemon (`--purge` removes tool + runtime) |
+## Configuration & other install methods
 
 ### Optional: local model fallback
 
